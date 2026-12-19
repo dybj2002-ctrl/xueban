@@ -1,0 +1,155 @@
+/* 注入子文档（iframe）的阅读样式：与外壳完全隔离；支持明暗主题变量（--xb-* 由 xb-theme 注入） */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow-x: hidden;
+}
+body.xb-doc {
+  color: var(--xb-ink, #2b2620);
+  font-family: var(--xb-font-read, Georgia, "Songti SC", serif);
+  font-size: 16px;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+.xb-doc-root {
+  padding: 26px 30px 34px;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.xb-doc-root > :first-child { margin-top: 0; }
+.xb-doc-root h1, .xb-doc-root h2, .xb-doc-root h3, .xb-doc-root h4, .xb-doc-root h5, .xb-doc-root h6 {
+  font-family: var(--xb-font-read, Georgia, "Songti SC", serif);
+  color: var(--xb-ink);
+  line-height: 1.35;
+  margin: 1.6em 0 0.6em;
+  font-weight: 700;
+}
+.xb-doc-root h1 { font-size: 1.72em; letter-spacing: 0.01em; }
+.xb-doc-root h2 { font-size: 1.36em; border-bottom: 1px solid var(--xb-line); padding-bottom: 0.25em; }
+.xb-doc-root h3 { font-size: 1.16em; }
+.xb-doc-root p { margin: 0.85em 0; }
+.xb-doc-root a { color: var(--xb-accent, #b4622d); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.xb-doc-root a:hover { opacity: 0.8; }
+.xb-doc-root strong { font-weight: 700; color: var(--xb-ink); }
+.xb-doc-root ul, .xb-doc-root ol { padding-left: 1.6em; margin: 0.8em 0; }
+.xb-doc-root li { margin: 0.3em 0; }
+.xb-doc-root li input[type="checkbox"] {
+  margin: 0 0.45em 0 -1.35em;
+  vertical-align: middle;
+  accent-color: var(--xb-accent, #b4622d);
+}
+.xb-doc-root li.task-list-item { list-style: none; }
+.xb-doc-root blockquote {
+  margin: 1em 0;
+  padding: 0.6em 1em;
+  border-left: 3px solid var(--xb-accent, #b4622d);
+  background: var(--xb-code-bg, #f4efe4);
+  color: var(--xb-ink-muted);
+  border-radius: 0 8px 8px 0;
+}
+.xb-doc-root blockquote p { margin: 0.2em 0; }
+.xb-doc-root img { max-width: 100%; height: auto; border-radius: 8px; }
+.xb-doc-root hr { border: none; border-top: 1px solid var(--xb-line); margin: 2em 0; }
+.xb-doc-root code {
+  font-family: var(--xb-font-mono, Consolas, monospace);
+  font-size: 0.9em;
+  background: var(--xb-code-bg, #f4efe4);
+  padding: 0.12em 0.36em;
+  border-radius: 5px;
+}
+.xb-doc-root pre {
+  font-family: var(--xb-font-mono, Consolas, monospace);
+  background: var(--xb-code-bg, #f4efe4);
+  border: 1px solid var(--xb-line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  line-height: 1.6;
+  font-size: 0.86em;
+  margin: 1em 0;
+}
+.xb-doc-root pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 1em;
+  white-space: pre;
+}
+.xb-doc-root table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+  font-size: 0.94em;
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.xb-doc-root thead, .xb-doc-root tbody { display: table; width: 100%; table-layout: fixed; }
+.xb-doc-root tr { display: table-row; }
+.xb-doc-root th, .xb-doc-root td {
+  border: 1px solid var(--xb-line);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  word-break: break-word;
+}
+.xb-doc-root th { background: var(--xb-table-head, #f0e7d8); font-weight: 600; }
+.xb-doc-root del { color: var(--xb-ink-muted); }
+.xb-doc-root kbd {
+  font-family: var(--xb-font-mono, Consolas, monospace);
+  border: 1px solid var(--xb-line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0.05em 0.35em;
+  font-size: 0.85em;
+}
+.xb-doc-root hr, .xb-doc-root figure { max-width: 100%; }
+
+/* 代码高亮（rehype-highlight / highlight.js 类名） */
+.hljs-comment, .hljs-quote { color: #8a8172; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: #a34a1f; }
+.hljs-string, .hljs-regexp, .hljs-addition { color: #2f7d4f; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #b0560f; }
+.hljs-title, .hljs-section, .hljs-name { color: #2b5d9c; }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable { color: #7b4aa8; }
+.hljs-built_in, .hljs-builtin-name { color: #246b7a; }
+.hljs-meta { color: #7a6f60; }
+.hljs-tag { color: #555; }
+.hljs-deletion { color: #b23b3b; }
+:root[data-xb-dark="1"] .hljs-comment { color: #9a917f; }
+:root[data-xb-dark="1"] .hljs-keyword { color: #e59a6a; }
+:root[data-xb-dark="1"] .hljs-string { color: #8ecf9c; }
+:root[data-xb-dark="1"] .hljs-title { color: #8db7ea; }
+:root[data-xb-dark="1"] .hljs-attr { color: #c9a2ea; }
+
+/* 文本高亮（CSS Custom Highlight API，零 DOM 修改） */
+::highlight(xb-note) { background-color: var(--xb-hl-note); }
+::highlight(xb-queued) { background-color: var(--xb-hl-queued); }
+::highlight(xb-anchor) { background-color: var(--xb-hl-anchor); }
+::highlight(xb-flash) { background-color: var(--xb-hl-flash); }
+::highlight(xb-search) { background-color: rgba(255, 214, 102, 0.5); }
+
+/* ============ 深色主题：通用覆盖作者硬编码的浅色背景 / 深色文字（见 themeReconcile.ts） ============ */
+:root[data-xb-dark='1'],
+:root[data-xb-dark='1'] body.xb-doc {
+  background-color: var(--xb-paper) !important;
+  color: var(--xb-ink) !important;
+  color-scheme: dark;
+}
+:root[data-xb-dark='1'] [data-xb-dark-surface='1'] {
+  background-color: var(--xb-paper-2) !important;
+  color: var(--xb-ink) !important;
+  border-color: var(--xb-line) !important;
+}
+:root[data-xb-dark='1'] [data-xb-dark-ink='1'] {
+  color: var(--xb-ink) !important;
+}
+:root[data-xb-dark='1'] .xb-doc-root a {
+  color: var(--xb-accent);
+}
+
+/* ============ 批注写入原文档（embedAnnotations.ts） ============ */
+/* 应用内隐藏文件里的文末区块：应用有自己的「参考与备注」UI，避免重复展示 */
+.xb-doc-root .xb-ann-end { display: none !important; }

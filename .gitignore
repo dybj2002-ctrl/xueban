@@ -1,0 +1,14 @@
+node_modules/
+out/
+release/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.DS_Store
+r1-demo/
+.e2e-tmp/
+.package-tmp-*/
+.workbuddy/
+debug.log
+*.log

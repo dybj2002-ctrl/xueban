@@ -1,0 +1,59 @@
+{
+  "name": "xueban",
+  "version": "0.1.0",
+  "description": "学伴（Study Companion）—— 本地优先的学习资料阅读与 AI 批注桌面应用",
+  "main": "out/main/index.js",
+  "author": "xueban",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "node tools/run-electron-vite.mjs dev",
+    "build": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit && electron-vite build",
+    "start": "node tools/run-electron-vite.mjs preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm build && playwright test",
+    "package": "pnpm build && node tools/run-package.mjs",
+    "package:zip": "pnpm build && electron-builder --win zip",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit"
+  },
+  "dependencies": {
+    "cross-spawn": "^7.0.3",
+    "dompurify": "^3.2.2",
+    "lucide-react": "^0.462.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "rehype-highlight": "^7.0.1",
+    "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.1",
+    "shell-quote": "^1.8.1",
+    "unified": "^11.0.5",
+    "zustand": "^5.0.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/cross-spawn": "^6.0.6",
+    "@types/node": "^22.10.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/shell-quote": "^1.7.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

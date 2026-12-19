@@ -1,0 +1,389 @@
+classDiagram
+  direction LR
+
+  %% ================= 数据契约（src/shared/types.ts） =================
+  class Library {
+    +string id
+    +string rootPath
+    +string name
+    +number addedAt
+    +number lastUsedAt
+  }
+
+  class DocEntry {
+    +string docKey
+    +string relPath
+    +string dirRelPath
+    +string name
+    +string displayName
+    +string kind
+    +string ext
+    +number size
+    +number mtimeMs
+  }
+
+  class DocPayload {
+    +string docKey
+    +string libraryId
+    +string relPath
+    +string kind
+    +string title
+    +string raw
+    +string encoding
+    +boolean encodingFallback
+    +string fingerprint
+  }
+
+  class Anchor {
+    +string quote
+    +string prefix
+    +string suffix
+    +number startOffset
+    +number endOffset
+    +string fingerprint
+    +number createdAt
+  }
+
+  class QuestionItem {
+    +string id
+    +string docKey
+    +string question
+    +QuestionStatus status
+    +string engineId
+    +number seq
+    +boolean interrupted
+    +number createdAt
+  }
+
+  class AnswerRecord {
+    +string text
+    +string engineId
+    +string engineName
+    +number durationMs
+  }
+
+  class ErrorInfo {
+    +EngineErrorKind kind
+    +string message
+    +string detail
+  }
+
+  class Annotation {
+    +string id
+    +string questionId
+    +string docKey
+    +AnnotationForm form
+    +number number
+    +boolean stale
+    +number createdAt
+  }
+
+  class AnnotationSnapshot {
+    +string quote
+    +string question
+    +string answerText
+  }
+
+  class Settings {
+    +string activeEngineId
+    +number timeoutSec
+    +string workDir
+    +number fontScaleLevel
+    +string theme
+    +number maxLineWidth
+    +boolean privacyNoticeAck
+  }
+
+  class EngineStatus {
+    +string id
+    +string name
+    +EngineAvailability availability
+    +string version
+    +string message
+  }
+
+  class AppSnapshot {
+    +string appVersion
+    +string dataDir
+    +Settings settings
+    +Library[] libraries
+    +QuestionItem[] questions
+    +Annotation[] annotations
+    +EngineStatus[] engines
+    +string[] warnings
+  }
+
+  class StatePatch {
+    <<union>>
+    +string entity
+    +any value
+  }
+
+  %% ================= 锚点引擎（src/shared/textIndex.ts, anchor.ts） =================
+  class TextIndex {
+    +string text
+    +TextSegment[] segments
+    +Map byNode
+    +number rawLength
+    +build(rootDoc, rootEl) TextIndex
+    +rangeToOffsets(range) OffsetPair
+    +offsetsToRange(start, end) Range
+    +offsetToPoint(normOffset) DomPoint
+    +pointToOffset(container, offset) number
+  }
+
+  class TextSegment {
+    +Text node
+    +number rawStart
+    +number rawLen
+    +number normStart
+    +number normEnd
+    +boolean hasSep
+    +string normText
+  }
+
+  class AnchorEngine {
+    <<module>>
+    +normalizeText(s) string
+    +buildAnchor(index, range, fingerprint) Anchor
+    +resolveAnchor(index, anchor) AnchorResolution
+  }
+
+  class AnchorResolution {
+    +ResolveStatus status
+    +Range range
+    +number score
+  }
+
+  %% ================= 持久化（src/main/store） =================
+  class JsonFile {
+    <<module>>
+    +readJsonFile(path, fallback) ReadResult
+    +writeJsonFile(path, data) void
+  }
+
+  class StateStore {
+    +load() LoadReport
+    +snapshot() AppSnapshot
+    +patch(StatePatch p) void
+    +upsertQuestion(q) void
+    +setStatus(id, status) void
+    +flushAll() Promise
+  }
+
+  %% ================= 主进程服务 =================
+  class LibraryService {
+    +add(rootPath) LibraryScan
+    +remove(id) void
+    +rescan(id) ScanResult
+    +find(id) Library
+  }
+
+  class Scanner {
+    +scan(rootPath, onProgress) ScanResult
+  }
+
+  class DocService {
+    +open(libraryId, relPath) DocPayload
+    +updateReading(docKey, scrollTop) DocReadingState
+  }
+
+  class PathGuard {
+    <<module>>
+    +resolveSafe(root, rel) string
+  }
+
+  class AssetProtocol {
+    +handle(request) Response
+  }
+
+  class QuestionService {
+    +add(NewQuestionInput) QuestionItem
+    +updateQuestion(id, text) QuestionItem
+    +delete(id) void
+    +setAnswer(id, AnswerRecord) void
+    +setError(id, ErrorInfo) void
+  }
+
+  class AnnotationService {
+    +apply(questionId, form) Annotation
+    +remove(id) void
+    +markStale(id, stale) void
+  }
+
+  %% ================= Agent 层 =================
+  class AgentEngine {
+    <<interface>>
+    +string id
+    +string name
+    +detect() EngineStatus
+    +run(AgentRunInput, emit) AgentRunHandle
+  }
+
+  class ClaudeEngine {
+    +id = claude
+    +detect() EngineStatus
+    +run(input, emit) AgentRunHandle
+  }
+
+  class CodexEngine {
+    +id = codex
+    +detect() EngineStatus
+    +run(input, emit) AgentRunHandle
+  }
+
+  class CustomEngine {
+    +id = custom
+    +detect() EngineStatus
+    +run(input, emit) AgentRunHandle
+  }
+
+  class ProcessRunner {
+    <<module>>
+    +run(ProcSpec) ProcHandle
+    +killTree(pid) void
+  }
+
+  class AgentRunner {
+    +sendAll() void
+    +sendOne(id) void
+    +retry(id) void
+    +cancelOne(id) void
+    +cancelAll() void
+    -pump() Promise
+  }
+
+  class ClaudeStreamParser {
+    +push(chunk) string
+    +finalResult() ResultInfo
+  }
+
+  class CodexStreamParser {
+    +push(chunk) string
+    +finalResult() ResultInfo
+  }
+
+  %% ================= 渲染进程 =================
+  class SessionStore {
+    +Settings settings
+    +Library[] libraries
+    +DocPayload currentDoc
+    +TextIndex index
+    +openDoc(libraryId, relPath) Promise
+    +changeFontScale(dir) void
+  }
+
+  class QuestionStore {
+    +QuestionItem[] questions
+    +Map streaming
+    +add(input) Promise
+    +appendDelta(id, text) void
+    +sendAll() void
+  }
+
+  class AnnotationStore {
+    +Annotation[] annotations
+    +Map resolved
+    +apply(questionId, form) Promise
+    +resolveAll(index) void
+    +locate(id) void
+  }
+
+  class UiStore {
+    +SelectionState selection
+    +boolean bubbleOpen
+    +string activeTab
+  }
+
+  class DocFrame {
+    +iframeRef
+    +mount(docHtml) void
+    +measure() number
+    +innerToViewport(p) Pt
+    +innerToOverlay(p) Pt
+  }
+
+  class OverlayMath {
+    <<module>>
+    +innerToViewport(iframeRect, scale, p) Pt
+    +innerToOverlay(iframeRect, stageRect, scale, p) Pt
+    +placeAboveOrBelow(anchor, size, vp) Placement
+    +placeBeside(anchorEnd, size, vp) Placement
+  }
+
+  class HighlightRegistry {
+    <<module>>
+    +setHighlight(doc, name, ranges) void
+    +flash(doc, range, ms) void
+    +clearAll(doc) void
+  }
+
+  class HtmlPipeline {
+    <<module>>
+    +build(raw, ctx) DocParts
+  }
+
+  class MdPipeline {
+    <<module>>
+    +build(raw, ctx) DocParts
+  }
+
+  %% ================= 关系 =================
+  AppSnapshot *-- Library
+  AppSnapshot *-- QuestionItem
+  AppSnapshot *-- Annotation
+  AppSnapshot *-- Settings
+  AppSnapshot *-- EngineStatus
+
+  Library "1" --> "many" DocEntry : scans
+  DocEntry --> DocPayload : opens as
+  DocPayload --> Anchor : fingerprint
+
+  QuestionItem *-- Anchor
+  QuestionItem "1" --> "0..1" AnswerRecord
+  QuestionItem "1" --> "0..1" ErrorInfo
+  Annotation *-- Anchor
+  Annotation *-- AnnotationSnapshot
+  Annotation "0..*" --> "0..1" QuestionItem : questionId
+
+  TextIndex "1" *-- "many" TextSegment
+  AnchorEngine ..> TextIndex : uses
+  AnchorEngine ..> Anchor : builds
+  AnchorEngine ..> AnchorResolution : returns
+
+  StateStore ..> JsonFile : uses
+  StateStore ..> AppSnapshot
+  StateStore ..> StatePatch
+
+  LibraryService ..> Scanner
+  LibraryService ..> StateStore
+  Scanner ..> DocEntry
+  DocService ..> PathGuard
+  DocService ..> StateStore
+  AssetProtocol ..> PathGuard
+  QuestionService ..> StateStore
+  AnnotationService ..> StateStore
+  AnnotationService ..> QuestionService : reads anchor/snapshot
+
+  AgentEngine <|.. ClaudeEngine
+  AgentEngine <|.. CodexEngine
+  AgentEngine <|.. CustomEngine
+  ClaudeEngine ..> ProcessRunner
+  CodexEngine ..> ProcessRunner
+  CustomEngine ..> ProcessRunner
+  ClaudeEngine ..> ClaudeStreamParser
+  CodexEngine ..> CodexStreamParser
+  AgentRunner --> AgentEngine : uses
+  AgentRunner ..> QuestionService : setStatus/setAnswer
+  AgentRunner ..> StateStore
+
+  SessionStore ..> DocFrame
+  SessionStore ..> HtmlPipeline
+  SessionStore ..> MdPipeline
+  SessionStore ..> TextIndex : builds
+  DocFrame ..> OverlayMath
+  DocFrame ..> HighlightRegistry
+  QuestionStore ..> SessionStore : reads currentDoc/anchor
+  AnnotationStore ..> AnchorEngine : resolveAnchor
+  AnnotationStore ..> HighlightRegistry
+  UiStore ..> OverlayMath

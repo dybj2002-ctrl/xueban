@@ -1,0 +1,22 @@
+appId: com.xueban.app
+productName: 学伴
+copyright: Copyright © 2026 xueban
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: sample-library
+    to: sample-library
+  - from: tools/mock-agent.mjs
+    to: tools/mock-agent.mjs
+win:
+  # 未配置代码签名证书：跳过签名与 exe 资源改写（也避免非管理员环境解压 winCodeSign 符号链接失败）
+  signAndEditExecutable: false
+  target:
+    - target: dir
+      arch: [x64]
+  artifactName: "学伴-${version}-${arch}.${ext}"
+asar: true
+npmRebuild: false

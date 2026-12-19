@@ -1,0 +1,62 @@
+/* 设计令牌：暖纸阅读风（浅色 / 深色） */
+:root,
+:root[data-theme='light'] {
+  --xb-paper: #fbf7ef;
+  --xb-paper-2: #fffdf8;
+  --xb-paper-3: #f4ede0;
+  --xb-ink: #2b2620;
+  --xb-ink-muted: #7a6f60;
+  --xb-line: #e6dccb;
+  --xb-line-strong: #d6c8b2;
+  --xb-accent: #b4622d;
+  --xb-accent-hover: #9c5223;
+  --xb-accent-soft: #f5e6d7;
+  --xb-code-bg: #f4efe4;
+  --xb-table-head: #f0e7d8;
+  --xb-green: #2f7d4f;
+  --xb-green-soft: #e6f2e8;
+  --xb-blue: #2c5aa8;
+  --xb-blue-soft: #e8effc;
+  --xb-red: #a33a2a;
+  --xb-red-soft: #fbe9e6;
+  --xb-amber: #8a5a12;
+  --xb-amber-soft: #fdf0d5;
+  --xb-shadow: 0 14px 40px -18px rgba(70, 45, 20, 0.3);
+  --xb-shadow-lg: 0 24px 70px rgba(40, 28, 14, 0.28);
+  --xb-font-ui: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+  --xb-font-read: 'Noto Serif SC', 'Source Han Serif SC', Georgia, 'Songti SC', 'SimSun', serif;
+  --xb-font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  --xb-hl-note: rgba(255, 214, 102, 0.42);
+  --xb-hl-queued: rgba(120, 170, 255, 0.3);
+  --xb-hl-anchor: rgba(120, 170, 255, 0.35);
+  --xb-hl-flash: rgba(255, 120, 120, 0.45);
+}
+
+:root[data-theme='dark'] {
+  --xb-paper: #1d1b18;
+  --xb-paper-2: #25221e;
+  --xb-paper-3: #2c2823;
+  --xb-ink: #e9e2d6;
+  --xb-ink-muted: #a89d8c;
+  --xb-line: #3a352e;
+  --xb-line-strong: #4a443b;
+  --xb-accent: #e08a52;
+  --xb-accent-hover: #f09a62;
+  --xb-accent-soft: #3b2c22;
+  --xb-code-bg: #171512;
+  --xb-table-head: #2c2823;
+  --xb-green: #7fc79a;
+  --xb-green-soft: #1f3327;
+  --xb-blue: #8db7ea;
+  --xb-blue-soft: #1e2a3d;
+  --xb-red: #f09a8a;
+  --xb-red-soft: #3a2220;
+  --xb-amber: #e6b96a;
+  --xb-amber-soft: #3a2f1a;
+  --xb-shadow: 0 14px 40px -18px rgba(0, 0, 0, 0.6);
+  --xb-shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.6);
+  --xb-hl-note: rgba(255, 214, 102, 0.3);
+  --xb-hl-queued: rgba(120, 170, 255, 0.28);
+  --xb-hl-anchor: rgba(120, 170, 255, 0.34);
+  --xb-hl-flash: rgba(255, 120, 120, 0.4);
+}

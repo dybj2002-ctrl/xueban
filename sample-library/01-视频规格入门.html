@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>视频规格入门｜示例</title>
+  <style>
+    /* 作者样式：用于验证文档样式不会污染应用外壳 */
+    body {
+      background: #f3efe6;
+      color: #2d2a24;
+      font-family: Georgia, "Songti SC", serif;
+    }
+    .hero {
+      border-left: 4px solid #b4622d;
+      padding-left: 14px;
+      margin: 18px 0;
+    }
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+    .spec-table th,
+    .spec-table td {
+      border: 1px solid #d8ccb8;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    .spec-table th { background: #ece2d0; }
+    .tag {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #e8d6bf;
+      font-size: 0.85em;
+    }
+  </style>
+</head>
+<body>
+  <article>
+    <h1>视频规格入门：从 720p 到成片</h1>
+    <p class="hero">
+      做视频之前，先把「成片做 6-8 秒、720p、Cycles 低采样」这几个规格想清楚——它们决定了渲染时间与观感的上限。
+    </p>
+
+    <h2>一、分辨率与时长</h2>
+    <p>
+      学习用短片通常<strong>成片做 6-8 秒、720p</strong>就足够说明问题。720p 在低采样下也够用吗？绝大多数教程场景里，
+      1280×720 的清晰度足以看清步骤；真正影响观感的往往是噪点与帧率，而不是分辨率数字本身。
+    </p>
+    <p>
+      如果是发布到移动端，可以再考虑 1080p 竖屏；但在「学伴」这类阅读场景中，我们更关心文字与示意图是否清楚。
+    </p>
+
+    <h2>二、渲染参数：Cycles 低采样</h2>
+    <p>
+      使用 Blender 的 Cycles 渲染器时，低采样指的是把最大采样数调小（例如 16–32），再配合降噪器使用。
+      这样可以在几秒内得到一段可看的预览，避免为每个知识点等待几分钟。
+    </p>
+    <p>
+      降低采样会带来细节损失，但对于教学演示而言，画面干净、切换流畅比照片级真实更重要。
+    </p>
+
+    <h2>三、渲染管线示意</h2>
+    <p>
+      下图展示了从素材到成片的简单管线。它是一张相对路径的 SVG 图片，用来验证资料库内资源的加载：
+    </p>
+    <p>
+      <img src="./assets/diagram.svg" alt="渲染管线示意图" width="360" />
+    </p>
+
+    <h2>四、参数速查</h2>
+    <table class="spec-table">
+      <thead>
+        <tr><th>参数</th><th>推荐值</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>分辨率</td><td>720p</td><td>学习短片够用</td></tr>
+        <tr><td>时长</td><td>6-8 秒</td><td>一个知识点一段</td></tr>
+        <tr><td>采样</td><td>16-32 + 降噪</td><td>Cycles 低采样</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      延伸阅读：<a href="https://example.com/video-spec">在线规格参考（外链，点击应由系统浏览器打开）</a>。
+    </p>
+
+    <!-- 安全测试：脚本与事件处理器都不应执行 -->
+    <script>alert('XSS-test-1');</script>
+    <img src="./assets/not-exist.png" onerror="alert('XSS-test-2')" alt="安全测试占位" />
+  </article>
+</body>
+</html>

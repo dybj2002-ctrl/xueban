@@ -1,0 +1,126 @@
+%% 学伴（Study Companion）关键调用时序
+%% 图 1：启动与打开文档（含锚点恢复）
+%% 图 2：划词 → 入队 → 全部发送 → 流式 → 回填脚注 → 迁移
+
+%% ===================================================================
+%% 图 1
+%% ===================================================================
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant R as Renderer(React)
+  participant P as Preload(window.xueban)
+  participant M as Main(ipc)
+  participant S as StateStore
+  participant D as DocService
+  participant F as iframe(blob + sandbox)
+
+  Note over M: app.whenReady 前：registerSchemesAsPrivileged(app, xueban-asset)
+  M->>M: env.dataDir（XUEBAN_DATA_DIR 覆盖 userData）
+  M->>M: security: 权限全拒 / webRequest 白名单 / windowOpenHandler
+  M->>S: load() 读取 5 个 JSON（损坏→备份+fallback）
+  S->>S: 修复 running→queued(+interrupted)、孤儿批注保留、recent 过滤
+  M->>M: protocol.handle(app://, xueban-asset://)
+  M->>M: detectAll() 后台探测 claude/codex（5s 上限，不阻塞窗口）
+  M->>R: createWindow → loadURL(app://xueban/index.html)
+  R->>P: app.getSnapshot()
+  P->>M: invoke('app:getSnapshot')
+  M->>S: snapshot()
+  S-->>M: AppSnapshot
+  M-->>R: AppSnapshot{settings,session,libraries,questions,annotations,reading,engines,warnings}
+  R->>R: sessionStore 初始化（data-theme 首屏无白闪）
+  alt 有上次会话
+    R->>P: library.rescan(lastLibraryId)
+    P->>M: invoke('library:rescan')
+    M-->>R: ScanResult{docs[]}
+    R->>P: doc.open(libraryId, lastDocRelPath)
+    P->>M: invoke('doc:open')
+    M->>D: open()
+    D->>D: pathGuard.resolveSafe(realpath 校验)
+    D->>D: 读文件 → decode(utf-8→utf-16le→gb18030) → fingerprint=sha1
+    D->>S: reading[docKey].lastOpenedAt = now
+    D-->>R: DocPayload{raw, kind, title, fingerprint, reading, prev,next}
+    R->>R: htmlPipeline/mdPipeline → buildDocHtml(base + subCSP + reader.css)
+    R->>F: sandbox="allow-same-origin"; src = blobUrl(html)
+    F-->>R: load 事件
+    R->>R: buildTextIndex(contentDocument, #xb-doc-root)
+    R->>R: annotationStore.resolveAll(index) → exact/fuzzy/stale
+    R->>F: CSS.highlights.set('xb-note', ranges)（子 realm 的 Highlight）
+    R->>R: computeMarkerLayouts(range.getClientRects) → overlay 绝对定位
+    R->>R: 恢复 scrollTop（contentHeight 连续两帧稳定后）
+    R->>P: doc.updateReading({docKey, scrollTop})
+  else 首次启动 / 目录不存在
+    R->>R: 显示空态「添加学习目录」+「加载示例资料库」
+  end
+
+%% ===================================================================
+%% 图 2
+%% ===================================================================
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant F as iframe(文档)
+  participant SEL as useSelectionCapture
+  participant UI as Toolbar / AskBubble
+  participant QS as questionStore
+  participant M as Main
+  participant RUN as AgentRunner
+  participant E as Engine(claude/codex/custom)
+  participant CLI as 子进程(stdin=prompt)
+  participant AS as annotationStore
+
+  U->>F: 划选一段文字
+  F->>SEL: selectionchange（40ms 去抖）
+  SEL->>SEL: getSelection()→Range→buildAnchor(index,range)
+  SEL->>SEL: rects = range.getClientRects()（内部坐标）
+  SEL->>UI: innerToViewport(iframeRect, scale, p) → fixed 定位工具条
+  UI->>F: setHighlight('xb-anchor', range) 保留选区视觉
+  U->>UI: 点「追问」(selection-ask) → 气泡(ask-bubble)
+  U->>UI: 输入问题 → 点 ✓(ask-add-queue) / Ctrl+Enter
+  UI->>QS: add({anchor, question, sendNow:false})
+  QS->>M: invoke('queue:add')
+  M->>M: questionService.add → seq++ / status='queued'
+  M->>M: 原子写 questions.json
+  M-->>QS: ev:statePatch{entity:'question', value}
+  QS->>UI: 关闭气泡
+  QS->>F: setHighlight('xb-queued', range) + selection-pin-<qid>
+  Note over U,M: 重复 N 次（可跨段落、跨文档，队列不清空）
+  U->>UI: 点「全部发送」(queue-send-all)
+  UI->>M: invoke('queue:sendAll')
+  M->>RUN: sendAll()：取 status=queued, 按 seq 升序入待办
+  loop 串行（并发=1），逐条
+    RUN->>M: setStatus(id,'running')
+    M->>M: 落盘 questions.json
+    M-->>UI: ev:statePatch + ev:agentStatus{running}
+    RUN->>E: run({prompt, model, extraArgs, timeoutSec, cwd})
+    E->>CLI: cross-spawn(argv, shell:false) ; stdin ← prompt（不拼 shell）
+    CLI-->>E: stdout JSONL 分片
+    E->>E: parser.push(chunk)：text_delta 取出 / thinking 忽略 / 未知跳过
+    E-->>RUN: emit text-delta（节流 ≤20/s）
+    RUN-->>UI: ev:agentDelta{questionId, text, seq}
+    UI->>UI: appendDelta → answer-text 增量出现
+    CLI-->>E: result{subtype:success, result}
+    E-->>RUN: done(finalText 权威)
+    RUN->>M: setAnswer(durationMs, engineName) + setStatus('done')
+    M->>M: 落盘
+    M-->>UI: ev:agentStatus{done, finalText}
+    UI->>UI: 用 finalText 覆盖增量拼接
+  end
+  U->>UI: 点「添加到脚注」(answer-apply-footnote-<id>)
+  UI->>M: invoke('annotation:apply', questionId, 'footnote')
+  M->>M: annotationService.apply：无记录→number=nextNoteNumber++
+  M->>M: 原子写 annotations.json
+  M-->>AS: ev:statePatch{entity:'annotation'}
+  AS->>AS: resolveAnchor → exact → range
+  AS->>F: setHighlight('xb-note', range)
+  AS->>AS: computeMarkerLayouts → footnote-marker-1
+  U->>UI: hover 300ms / click 上标
+  UI->>UI: FootnotePopover（引文+问题+完整回答）
+  U->>UI: 点「添加到侧边批注」
+  UI->>M: invoke('annotation:apply', questionId, 'margin')
+  M->>M: 已有同 questionId → 迁移 form='margin'（number 不变，不新增）
+  M-->>AS: ev:statePatch{annotation}
+  AS->>AS: 上标移除 → 右栏 annotation-card 出现
+  U->>UI: 点批注卡片
+  AS->>F: resolveAnchor → setHighlight('xb-flash', range) + scrollIntoView
+  AS->>AS: 1500ms 后清除 flash
